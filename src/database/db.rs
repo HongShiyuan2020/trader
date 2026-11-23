@@ -22,6 +22,9 @@ async fn create_sqlite_pool() -> Pool<Sqlite> {
 
 static GLOBAL_DB_POOL: OnceCell<Pool<Sqlite>> = OnceCell::const_new();
 
+pub type DB = Sqlite;
+pub type DBRow = <DB as sqlx::Database>::Row;
+
 pub async fn get_pool() -> &'static Pool<Sqlite> {
     GLOBAL_DB_POOL
         .get_or_init(|| async { create_sqlite_pool().await })

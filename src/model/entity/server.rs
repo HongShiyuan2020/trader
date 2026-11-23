@@ -10,6 +10,7 @@ pub struct Server {
     pub ssh_user: String,
     pub ssh_password: String,
 }
+
 impl Server {
     pub async fn page(
         params: &crate::model::dto::server::ServerPageQuery,

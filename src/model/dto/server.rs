@@ -44,3 +44,10 @@ pub struct ServerPageAns {
     pub ssh_user: String,
     pub ssh_password: String,
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ServerHealthRes {
+    pub server_id: i64,
+    pub cost: i64,
+    pub is_reachable: bool,
+}

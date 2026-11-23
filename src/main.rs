@@ -6,21 +6,22 @@ use axum::{
 };
 
 use dotenvy::dotenv;
+use tower_http::catch_panic::CatchPanicLayer;
 use tracing::{info};
 
 use crate::{
-    handler::server_handler,
-    log::log::init_logger,
-    model::entity::{
+    error::global::handle_panic, handler::server_handler, log::log::init_logger, model::entity::{
         entity::Entity, node::Node, plan::Plan, plan_node::PlanNode, server::Server, usage::Usage,
         user::User, user_plan::UserPlan,
     },
 };
 
 mod database;
+mod error;
 mod handler;
 mod log;
 mod model;
+mod util;
 
 #[tokio::main]
 async fn main() {
@@ -50,7 +51,9 @@ async fn main() {
         .route("/health", get(|| async { "Health OK!" }))
         .route("/health", post(|| async { "Health OK! \n Answer Post!" }))
         .route("/api/server/create", post(server_handler::create))
-        .route("/api/server/page", get(server_handler::page));
+        .route("/api/server/page", get(server_handler::page))
+        .route("/api/server/health/{server_id}", get(server_handler::health_check))
+        .layer(CatchPanicLayer::custom(handle_panic));
 
     let listener = tokio::net::TcpListener::bind(format!("{ip}:{port}"))
         .await

@@ -1,5 +1,7 @@
 use axum::{extract::{FromRef, FromRequestParts}, http::{Error, StatusCode, header}};
 
+use crate::error::app_error::AppError;
+
 pub struct CurrentUser {
     pub user_id: i64,
 }
@@ -8,7 +10,7 @@ impl<S> FromRequestParts<S> for CurrentUser
 where
     S: Send + Sync,
 {
-    type Rejection = (StatusCode, String);
+    type Rejection = AppError;
 
     async fn from_request_parts(
         parts: &mut axum::http::request::Parts,
@@ -20,7 +22,7 @@ where
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .ok_or((StatusCode::UNAUTHORIZED, "Not authorized".to_string()))?;
+            .ok_or(AppError::UnauthenticationError("Please login!".to_string()))?;
         
         let _path = parts.uri.path();
         
