@@ -1,6 +1,8 @@
-use axum::{Json, extract::{Path, Query}, http::StatusCode};
-use serde_json::ser;
-use tracing::info;
+use axum::{
+    Json,
+    extract::{Path, Query},
+    http::StatusCode,
+};
 
 use crate::{
     error::app_error::AppError,
@@ -11,7 +13,7 @@ use crate::{
                 ServerCreateAns, ServerCreateQuery, ServerHealthRes, ServerPageAns, ServerPageQuery,
             },
         },
-        entity::{entity::Entity, server::Server, user::User},
+        entity::{entity::Entity, server::Server},
         extension::current_user::CurrentUser,
     },
     util::net::ping::{PingParam, ping},
@@ -23,7 +25,7 @@ use crate::{
 pub async fn create(
     user: CurrentUser,
     Json(payload): Json<ServerCreateQuery>,
-) -> (StatusCode, Json<ServerCreateAns>) {
+) -> Result<(StatusCode, Json<ServerCreateAns>), AppError> {
     let mut record = Server {
         id: 0,
         name: payload.name,
@@ -33,9 +35,9 @@ pub async fn create(
         ssh_user: payload.ssh_user,
         ssh_password: payload.ssh_password,
     };
-    Server::insert(&mut record).await.expect("");
+    Server::insert(&mut record).await?;
 
-    (StatusCode::CREATED, Json(ServerCreateAns { id: record.id }))
+    Ok((StatusCode::CREATED, Json(ServerCreateAns { id: record.id })))
 }
 
 /**
@@ -44,24 +46,25 @@ pub async fn create(
 pub async fn health_check(
     user: CurrentUser,
     Path(server_id): Path<i64>,
-) -> (StatusCode, Json<ServerHealthRes>) {
+) -> Result<(StatusCode, Json<ServerHealthRes>), AppError> {
     let server: Server = Server::query_by_id(server_id)
-        .await.unwrap().ok_or(AppError::UnknownError("Server Not Found".to_string()))
-        .unwrap();
+        .await?
+        .ok_or(AppError::SQLError("Oops! Sth. was Wrong!".to_string()))?;
 
     let ping_res = ping(PingParam {
         ip: &server.ip,
         port: None,
-    }).await;
+    })
+    .await;
 
-    (
+    Ok((
         StatusCode::OK,
         Json(ServerHealthRes {
             server_id: server_id,
             cost: ping_res.cost,
             is_reachable: ping_res.is_reachable,
         }),
-    )
+    ))
 }
 
 /**
@@ -70,13 +73,12 @@ pub async fn health_check(
 pub async fn page(
     user: CurrentUser,
     Query(params): Query<ServerPageQuery>,
-) -> (StatusCode, Json<Page<ServerPageAns>>) {
-    (
+) -> Result<(StatusCode, Json<Page<ServerPageAns>>), AppError> {
+    Ok((
         StatusCode::OK,
         Json(Page {
             data: Server::page(&params)
-                .await
-                .expect("")
+                .await?
                 .into_iter()
                 .map(|e| ServerPageAns {
                     id: e.id,
@@ -88,9 +90,9 @@ pub async fn page(
                     ssh_password: e.ssh_password,
                 })
                 .collect(),
-            total: Server::count().await.expect(""),
+            total: Server::count().await?,
             page: params.page,
             page_size: params.size,
         }),
-    )
+    ))
 }

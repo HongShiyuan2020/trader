@@ -1,5 +1,4 @@
-use core::time;
-use std::{net::IpAddr, str::FromStr, time::Duration};
+use std::{net::IpAddr, time::Duration};
 
 use surge_ping::{Client, Config, ICMP, PingIdentifier, PingSequence};
 
@@ -17,7 +16,7 @@ pub struct PingRes {
 
 pub async fn ping(param: PingParam<'_>) -> PingRes {
 
-    let (cost, is_reachable) = icmp_ping(param.ip).await;
+    let (cost, is_reachable) = icmp_ping(param.ip, 1).await;
 
     PingRes {
         ip: String::from(param.ip),
@@ -27,7 +26,7 @@ pub async fn ping(param: PingParam<'_>) -> PingRes {
     }
 }
 
-async fn icmp_ping(ip: &str) -> (i64, bool) {
+async fn icmp_ping(ip: &str, times: i32) -> (i64, bool) {
     let target: IpAddr = ip.parse().unwrap();
     
     let config = match target {
@@ -40,18 +39,20 @@ async fn icmp_ping(ip: &str) -> (i64, bool) {
     pinger.timeout(Duration::from_secs(3));
     
     let payload = [0u8; 56];
-    let times = 4;
     let mut cost: i64 = 0;
     for seq in 0..times {
-        match pinger.ping(PingSequence(seq), &payload).await {
-            Ok((packet, rtt)) => {
+        match pinger.ping(PingSequence(seq as u16), &payload).await {
+            Ok((_, rtt)) => {
                cost += rtt.as_millis() as i64;
             },
-            Err(e) => {
+            Err(_) => {
                 
             },
         }
-        tokio::time::sleep(Duration::from_secs(1)).await;
+        if times == 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
     }
     
     let is_reachable = cost > 0;

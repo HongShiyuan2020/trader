@@ -3,7 +3,7 @@ use serde_json::json;
 use thiserror::Error;
 use tracing::error;
 
-#[derive(Error, Debug)]
+#[derive(Error, Debug, Clone)]
 pub enum AppError {
     #[error("Unknown error: {0}")]
     UnknownError(String),
@@ -11,6 +11,14 @@ pub enum AppError {
     UnauthenticationError(String),
     #[error("Unauthorization error: {0}")]
     UnauthorizationError(String),
+    #[error("SQL error: {0}")]
+    SQLError(String),
+}
+
+impl From<sqlx::Error> for AppError {
+    fn from(value: sqlx::Error) -> Self {
+        AppError::SQLError(value.to_string())
+    }
 }
 
 impl IntoResponse for AppError {
@@ -21,6 +29,7 @@ impl IntoResponse for AppError {
             AppError::UnknownError(msg) => (StatusCode::INTERNAL_SERVER_ERROR, 50000, msg.clone()),
             AppError::UnauthenticationError(msg) => (StatusCode::UNAUTHORIZED, 40101, msg.clone()),
             AppError::UnauthorizationError(msg) => (StatusCode::UNAUTHORIZED, 40102, msg.clone()),
+            AppError::SQLError(_) => (StatusCode::INTERNAL_SERVER_ERROR, 50001, "Oops! Sth. was Wrong!".to_string()),
         };
 
         let body = Json(json!({
