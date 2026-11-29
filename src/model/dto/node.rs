@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Serialize, Deserialize)]
 pub struct NodeCreateQuery {
     pub server_id: i64,
+    pub node_name: String,
     #[serde(default = "default_node_type")]
     pub node_type: String,
 }

@@ -1,39 +1,12 @@
 use std::{sync::Arc, time::Duration};
 
-use russh::{
-    client,
-    keys::{PublicKey, PublicKeyOrCertificate},
-};
-use thiserror::Error;
+use russh::{ChannelMsg, Disconnect, client, keys::PublicKeyOrCertificate};
 
+use tokio::{io::AsyncWriteExt, net::ToSocketAddrs};
 
-#[derive(Debug, Error)]
-pub enum SSHError {
-    #[error("SSH 协议或网络错误: {0}")]
-    Protocol(#[from] russh::Error),
+struct SSHClient {}
 
-    #[error("密钥解析失败: {0}")]
-    KeyParse(#[from] russh::keys::Error),
-
-    #[error("认证被拒绝（用户名、密码或私钥不匹配）")]
-    AuthFailed,
-
-    #[error("服务器公钥指纹不匹配")]
-    HostKeyMismatch,
-
-    #[error("连接或命令执行超时")]
-    Timeout,
-
-    #[error("未找到该服务器的公钥")]
-    PubKeyNotFound,
-
-    #[error("未支持的协议")]
-    NotSupported,
-}
-
-struct Client {}
-
-impl client::Handler for Client {
+impl client::Handler for SSHClient {
     type Error = russh::Error;
 
     async fn check_server_key(
@@ -44,23 +17,77 @@ impl client::Handler for Client {
     }
 }
 
-pub struct Session {
-    sesssion: client::Handle<Client>,
+pub struct SSHSession {
+    session: client::Handle<SSHClient>,
 }
 
+impl SSHSession {
+    pub async fn connect<A: ToSocketAddrs>(
+        addrs: A,
+        user: String,
+        password: String,
+    ) -> Result<Self, russh::Error> {
+        let ccf = client::Config {
+            inactivity_timeout: Some(Duration::from_secs(5)),
+            ..<_>::default()
+        };
 
-async fn exec_once(
-    ip: &str,
-    port: &u16,
-    user: &str,
-    password: &str,
-) -> Result<(), russh::Error> {
-    let config = Arc::new(client::Config {
-        inactivity_timeout: Some(Duration::from_secs(60)),
-        ..Default::default()
-    });
+        let config = Arc::new(ccf);
+        let client = SSHClient {};
 
-    let mut session = client::connect(config, (ip, port), Client).await?;
-    
-    Ok(())
+        let mut session = client::connect(config, addrs, client).await?;
+
+        session.authenticate_password(user, password).await?;
+
+        Ok(Self { session })
+    }
+
+    pub async fn call(&mut self, command: &str) -> Result<u32, russh::Error> {
+        let mut channel = self.session.channel_open_session().await?;
+        channel.exec(true, command).await?;
+
+        let mut code = None;
+        let mut stdout = tokio::io::stdout();
+
+        loop {
+            let Some(msg) = channel.wait().await else {
+                break;
+            };
+
+            match msg {
+                ChannelMsg::Data { ref data } => {
+                    stdout.write_all(data).await?;
+                    stdout.flush().await?;
+                }
+                ChannelMsg::ExitStatus { exit_status } => {
+                    code = Some(exit_status);
+                }
+                _ => {}
+            }
+        }
+
+        Ok(code.expect("Err!"))
+    }
+
+    pub async fn close(&mut self) -> Result<(), russh::Error> {
+        self.session
+            .disconnect(Disconnect::ByApplication, "", "English")
+            .await?;
+        Ok(())
+    }
+}
+
+pub async fn exec_once<A: ToSocketAddrs>(
+    addr: A,
+    user: impl Into<String>,
+    password: impl Into<String>,
+    command: &str,
+) {
+    let mut session = SSHSession::connect(
+        addr,
+        user.try_into().expect(""),
+        password.try_into().expect(""),
+    ).await.unwrap();
+
+    session.call(command).await.unwrap();
 }

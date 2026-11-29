@@ -13,11 +13,19 @@ pub enum AppError {
     UnauthorizationError(String),
     #[error("SQL error: {0}")]
     SQLError(String),
+    #[error("SSH error: {0}")]
+    SSHError(String),
 }
 
 impl From<sqlx::Error> for AppError {
     fn from(value: sqlx::Error) -> Self {
         AppError::SQLError(value.to_string())
+    }
+}
+
+impl From<russh::Error> for AppError {
+    fn from(value: russh::Error) -> Self {
+        AppError::SSHError(value.to_string())
     }
 }
 
@@ -30,6 +38,7 @@ impl IntoResponse for AppError {
             AppError::UnauthenticationError(msg) => (StatusCode::UNAUTHORIZED, 40101, msg.clone()),
             AppError::UnauthorizationError(msg) => (StatusCode::UNAUTHORIZED, 40102, msg.clone()),
             AppError::SQLError(_) => (StatusCode::INTERNAL_SERVER_ERROR, 50001, "Oops! Sth. was Wrong!".to_string()),
+            AppError::SSHError(_) => (StatusCode::INTERNAL_SERVER_ERROR, 50002, "Oops! Sth. was Wrong!".to_string()),
         };
 
         let body = Json(json!({

@@ -20,7 +20,7 @@ pub trait Entity: Sized {
         return Ok(count);
     }
 
-    async fn query_by_id(id: i64) -> Result<Option<Self>, sqlx::Error>
+    async fn query_by_id(id: &i64) -> Result<Option<Self>, sqlx::Error>
     where
         Self: for<'r> FromRow<'r, DBRow> + Send + Unpin,
     {

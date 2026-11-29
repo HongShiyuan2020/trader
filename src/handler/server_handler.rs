@@ -47,7 +47,7 @@ pub async fn health_check(
     user: CurrentUser,
     Path(server_id): Path<i64>,
 ) -> Result<(StatusCode, Json<ServerHealthRes>), AppError> {
-    let server: Server = Server::query_by_id(server_id)
+    let server: Server = Server::query_by_id(&server_id)
         .await?
         .ok_or(AppError::SQLError("Oops! Sth. was Wrong!".to_string()))?;
 
