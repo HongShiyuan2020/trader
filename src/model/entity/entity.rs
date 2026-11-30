@@ -1,4 +1,7 @@
+use std::fmt::Debug;
+
 use sqlx::{AssertSqlSafe, FromRow};
+use tracing::debug;
 
 use crate::database::db::{DBRow, get_pool};
 
@@ -20,6 +23,35 @@ pub trait Entity: Sized {
         return Ok(count);
     }
 
+    async fn page(
+        page: i64,
+        size: i64,
+        order_by: &str,
+        order: &str,
+    ) -> Result<Vec<Self>, sqlx::Error>
+    where
+        Self: for<'r> FromRow<'r, DBRow> + Send + Unpin + Debug,
+    {
+        let sql = format!(
+            r#"
+            SELECT * FROM "{}" 
+            ORDER BY {} {}
+            LIMIT ? OFFSET ?; 
+            "#,
+            Self::table_name(),
+            order_by,
+            order,
+        );
+
+        let objs = sqlx::query_as::<_, Self>(AssertSqlSafe(sql))
+            .bind(size)
+            .bind((page - 1) * size)
+            .fetch_all(get_pool().await)
+            .await?;
+        debug!("{:#?}", objs);
+        Ok(objs)
+    }
+
     async fn query_by_id(id: &i64) -> Result<Option<Self>, sqlx::Error>
     where
         Self: for<'r> FromRow<'r, DBRow> + Send + Unpin,
@@ -29,7 +61,10 @@ pub trait Entity: Sized {
             Self::table_name(),
             Self::id_name()
         );
-        let obj = sqlx::query_as::<_, Self>(AssertSqlSafe(sql)).bind(id).fetch_optional(get_pool().await).await?;
+        let obj = sqlx::query_as::<_, Self>(AssertSqlSafe(sql))
+            .bind(id)
+            .fetch_optional(get_pool().await)
+            .await?;
 
         Ok(obj)
     }

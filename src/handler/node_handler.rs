@@ -1,10 +1,19 @@
-use axum::Json;
+use axum::{
+    Json, extract::{Path, Query, rejection::JsonRejection::JsonDataError},
+};
 use tracing::debug;
 
 use crate::{
-    error::app_error::AppError, model::{
-        dto::{node::{NodeCreateQuery, NodeCreateRes}, server}, entity::{entity::Entity, node::Node, server::Server}, extension::current_user::CurrentUser,
-    }, util::net::ssh::{exec_once},
+    error::app_error::AppError,
+    model::{
+        dto::{
+            node::{NodeCreateQuery, NodeCreateRes, NodeHealthRes, NodePageQuery},
+            page::Page,
+        },
+        entity::{entity::Entity, node::Node, server::Server},
+        extension::current_user::CurrentUser,
+    },
+    util::net::ssh::exec_once,
 };
 
 /**
@@ -29,7 +38,8 @@ pub async fn create(
             server.ssh_user,
             server.ssh_password,
             "ls -al",
-        ).await;
+        )
+        .await;
     });
 
     let mut node = Node {
@@ -44,6 +54,32 @@ pub async fn create(
     Ok(Json(NodeCreateRes { id: node.id }))
 }
 
-pub async fn page() {}
+pub async fn page(
+    user: CurrentUser,
+    Query(params): Query<NodePageQuery>,
+) -> Result<Json<Page<Node>>, AppError> {
+    Ok(Json(Page {
+        data: Node::page(params.page, params.size, Node::id_name(), "DESC").await?,
+        total: Node::count().await?,
+        page: params.page,
+        page_size: params.size,
+    }))
+}
 
-pub async fn health() {}
+pub async fn health(
+    user: CurrentUser,
+    Path(node_id): Path<i64>,
+) -> Result<Json<NodeHealthRes>, AppError> {
+    let mut node = Node::query_by_id(&node_id).await?.ok_or(AppError::UnknownError("Node Not Found".to_string()))?;
+
+    if node.node_type.eq("hysteria2") {
+        
+    } else {
+        return Err(AppError::UnknownError("Unsupprted Node Type".to_string()));
+    }
+    
+    Ok(Json(NodeHealthRes {
+        id: todo!(),
+        is_health: todo!(),
+    }))
+}

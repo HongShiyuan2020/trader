@@ -1,6 +1,8 @@
+use serde::{Deserialize, Serialize};
+
 use crate::{database::db::get_pool, model::entity::entity::Entity};
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug, sqlx::FromRow, Serialize, Deserialize)]
 pub struct Plan {
     pub id: i64,
     pub name: String,

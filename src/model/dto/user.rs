@@ -1,0 +1,25 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UserCreateQuery {}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UserCreateRes {}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UserPageQuery {
+    pub page: i64,
+    pub size: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UserPageRes {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UserLoginQuery {}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UserLoginRes {}
