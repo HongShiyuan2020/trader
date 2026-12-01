@@ -10,10 +10,10 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tracing::info;
 
 use crate::{
-    error::global::handle_panic, handler::{node_handler, plan_handler, server_handler, user_handler, ws::ws::ws_handler}, log::log::init_logger, model::entity::{
+    error::global::handle_panic, handler::{node_handler, plan_handler, server_handler, user_handler, ws::ws::ws_handler}, log::log::init_logger, model::{entity::{
         entity::Entity, node::Node, plan::Plan, plan_node::PlanNode, server::Server, usage::Usage,
         user::User, user_plan::UserPlan,
-    },
+    }, state::app_state::get_app_state},
 };
 
 mod database;
@@ -62,8 +62,10 @@ async fn main() {
         .route("/api/plan/create", post(plan_handler::create))
         .route("/api/user/page", get(user_handler::page))
         .route("/api/user/create", post(user_handler::create))
+        .route("/api/login", post(user_handler::login))
         .route("/ws", get(ws_handler))
-        .layer(CatchPanicLayer::custom(handle_panic));
+        .layer(CatchPanicLayer::custom(handle_panic))
+        .with_state(get_app_state().await.unwrap());
 
     let listener = tokio::net::TcpListener::bind(format!("{ip}:{port}"))
         .await

@@ -1,7 +1,9 @@
 use axum::{extract::{FromRef, FromRequestParts}, http::{Error, StatusCode, header}};
+use serde::{Deserialize, Serialize};
 
 use crate::error::app_error::AppError;
 
+#[derive(Debug, Serialize, Deserialize)]
 pub struct CurrentUser {
     pub user_id: i64,
 }

@@ -1,4 +1,9 @@
-use axum::{Json, extract::Query};
+use std::sync::Arc;
+
+use axum::{
+    Json,
+    extract::{Query, State},
+};
 
 use crate::{
     error::app_error::AppError,
@@ -13,6 +18,7 @@ use crate::{
         entity::{entity::Entity, user::User},
         extension::current_user::CurrentUser,
     },
+    util::crypto::jwt::JWTClient,
 };
 
 /**
@@ -27,14 +33,11 @@ pub async fn create(
         id: -1,
         name: body.name,
         password: body.password,
-        
     };
 
     User::insert(&mut user).await?;
 
-    Ok(Json(UserCreateRes {
-        id: user.id,
-    }))
+    Ok(Json(UserCreateRes { id: user.id }))
 }
 
 pub async fn page(
@@ -59,6 +62,20 @@ pub async fn page(
 /**
  * Return the Jwt token.
  */
-pub async fn login(Json(body): Json<UserLoginQuery>) -> Result<Json<UserLoginRes>, AppError> {
-    todo!()
+pub async fn login(
+    State(jwt): State<Arc<JWTClient>>,
+    Json(body): Json<UserLoginQuery>,
+) -> Result<Json<UserLoginRes>, AppError> {
+    let record = User::select_by_name(&body.user)
+        .await?
+        .ok_or(AppError::LoginError("Password or user name Err!".into()))?;
+    if record.password != body.password {
+        return Err(AppError::LoginError("Password or user name Err!".into()));
+    }
+
+    let cur_user = CurrentUser { user_id: record.id };
+
+    Ok(Json(UserLoginRes {
+        token: jwt.encode(&cur_user).await?,
+    }))
 }

@@ -1,3 +1,5 @@
+use sqlx::AssertSqlSafe;
+
 use crate::{database::db::get_pool, model::entity::entity::Entity};
 
 
@@ -6,6 +8,18 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub password: String,
+}
+
+impl User {
+    pub async fn select_by_name(name: &String) -> Result<Option<Self>, sqlx::Error> {
+        let sql = format!(r#"SELECT * FROM {} WHERE "name"=?;"#, Self::table_name());
+        let user = sqlx::query_as::<_, User>(AssertSqlSafe(sql))
+            .bind(name)
+            .fetch_optional(get_pool().await)
+            .await?;
+
+        Ok(user)
+    }
 }
 
 impl Entity for User {

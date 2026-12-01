@@ -24,7 +24,12 @@ pub struct UserPageRes {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct UserLoginQuery {}
+pub struct UserLoginQuery {
+    pub user: String,
+    pub password: String,
+}
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct UserLoginRes {}
+pub struct UserLoginRes {
+    pub token: String,
+}
