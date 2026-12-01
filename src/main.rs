@@ -56,10 +56,12 @@ async fn main() {
             "/api/server/health/{server_id}",
             get(server_handler::health_check),
         )
-        .route("/api/node/create", post(node_handler::create))
         .route("/api/node/page", get(node_handler::page))
+        .route("/api/node/create", post(node_handler::create))
         .route("/api/plan/page", get(plan_handler::page))
+        .route("/api/plan/create", post(plan_handler::create))
         .route("/api/user/page", get(user_handler::page))
+        .route("/api/user/create", post(user_handler::create))
         .route("/ws", get(ws_handler))
         .layer(CatchPanicLayer::custom(handle_panic));
 

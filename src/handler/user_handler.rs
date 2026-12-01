@@ -1,4 +1,4 @@
-use axum::{Json, body, extract::Query};
+use axum::{Json, extract::Query};
 
 use crate::{
     error::app_error::AppError,
@@ -23,7 +23,18 @@ pub async fn create(
     user: CurrentUser,
     Json(body): Json<UserCreateQuery>,
 ) -> Result<Json<UserCreateRes>, AppError> {
-    todo!()
+    let mut user = User {
+        id: -1,
+        name: body.name,
+        password: body.password,
+        
+    };
+
+    User::insert(&mut user).await?;
+
+    Ok(Json(UserCreateRes {
+        id: user.id,
+    }))
 }
 
 pub async fn page(

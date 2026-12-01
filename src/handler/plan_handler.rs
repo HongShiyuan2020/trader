@@ -1,4 +1,3 @@
-
 use axum::{Json, extract::{Path, Query}};
 
 use crate::{
@@ -16,14 +15,16 @@ pub async fn create(
 ) -> Result<Json<PlanCreateRes>, AppError> {
 
     let mut plan = Plan {
-        id: todo!(),
-        name: todo!(),
-        total: todo!(),
+        id: -1,
+        name: body.name,
+        total: body.total,
     };
 
     Plan::insert(&mut plan).await?;
 
-    Ok(Json(PlanCreateRes {}))
+    Ok(Json(PlanCreateRes {
+        id: plan.id,
+    }))
 }
 
 pub async fn page(

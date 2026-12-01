@@ -1,10 +1,15 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct PlanCreateQuery {}
+pub struct PlanCreateQuery {
+    pub name: String,
+    pub total: i64,
+}
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct PlanCreateRes {}
+pub struct PlanCreateRes {
+    pub id: i64,
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PlanPageQuery {
