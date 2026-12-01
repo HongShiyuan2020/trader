@@ -13,7 +13,20 @@ pub trait Entity: Sized {
 
     async fn init_table() -> Result<(), sqlx::Error>;
     async fn insert(entity: &mut Self) -> Result<(), sqlx::Error>;
-    async fn list_all() -> Result<Vec<Self>, sqlx::Error>;
+    async fn list_all() -> Result<Vec<Self>, sqlx::Error>
+    where
+        Self: for<'r> FromRow<'r, DBRow> + Send + Unpin,
+    {
+        let sql = format!(
+            "SELECT * FROM \"{}\" ORDER BY \"{}\" DESC;",
+            Self::table_name(),
+            Self::id_name()
+        );
+        let objs = sqlx::query_as::<_, Self>(AssertSqlSafe(sql))
+            .fetch_all(get_pool().await)
+            .await?;
+        Ok(objs)
+    }
 
     async fn count() -> Result<i64, sqlx::Error> {
         let sql = format!("SELECT count(*) FROM \"{}\";", Self::table_name());

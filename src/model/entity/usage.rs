@@ -39,16 +39,4 @@ impl Entity for Usage {
         usage.id = insert_result.last_insert_rowid();
         Ok(())
     }
-
-    async fn list_all() -> Result<Vec<Self>, sqlx::Error> {
-        let usages = sqlx::query_as::<_, Usage>(
-            r#"
-                SELECT * FROM usage ORDER BY id DESC;
-            "#,
-        )
-        .fetch_all(get_pool().await)
-        .await?;
-
-        Ok(usages)
-    }
 }

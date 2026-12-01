@@ -36,16 +36,4 @@ impl Entity for PlanNode {
         plan_node.id = insert_result.last_insert_rowid();
         Ok(())
     }
-
-    async fn list_all() -> Result<Vec<Self>, sqlx::Error> {
-        let plan_nodes = sqlx::query_as::<_, PlanNode>(
-            r#"
-                SELECT * FROM plan_node ORDER BY id DESC;
-            "#,
-        )
-        .fetch_all(get_pool().await)
-        .await?;
-
-        Ok(plan_nodes)
-    }
 }

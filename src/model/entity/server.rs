@@ -79,16 +79,4 @@ impl Entity for Server {
         server.id = insert_result.last_insert_rowid();
         Ok(())
     }
-
-    async fn list_all() -> Result<Vec<Self>, sqlx::Error> {
-        let servers = sqlx::query_as::<_, Server>(
-            r#"
-                SELECT * FROM server ORDER BY id DESC;
-            "#,
-        )
-        .fetch_all(get_pool().await)
-        .await?;
-
-        Ok(servers)
-    }
 }

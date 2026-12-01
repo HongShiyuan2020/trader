@@ -1,5 +1,6 @@
 use axum::{
-    Json, extract::{Path, Query, rejection::JsonRejection::JsonDataError},
+    Json,
+    extract::{Path, Query},
 };
 use tracing::debug;
 
@@ -10,7 +11,11 @@ use crate::{
             node::{NodeCreateQuery, NodeCreateRes, NodeHealthRes, NodePageQuery},
             page::Page,
         },
-        entity::{entity::Entity, node::Node, server::Server},
+        entity::{
+            entity::Entity,
+            node::{Node, NodeStatus},
+            server::Server,
+        },
         extension::current_user::CurrentUser,
     },
     util::net::ssh::exec_once,
@@ -26,12 +31,24 @@ pub async fn create(
     user: CurrentUser,
     Json(body): Json<NodeCreateQuery>,
 ) -> Result<Json<NodeCreateRes>, AppError> {
+    // 1. Get the server info for deploing.
     let server: Server = Server::query_by_id(&body.server_id)
         .await?
         .ok_or(AppError::UnknownError("Oops! Err!".to_string()))?;
 
     debug!("Server Info: {:#?}", server);
 
+    // 2. Create Node record in table.
+    let mut node = Node {
+        id: -1,
+        name: body.node_name,
+        server_id: body.server_id,
+        node_type: body.node_type,
+        status: NodeStatus::Inited,
+    };
+    Node::insert(&mut node).await?;
+
+    // 3. Run deploied script by ssh. (async)
     tokio::spawn(async move {
         exec_once(
             (server.ip, server.ssh_port),
@@ -42,15 +59,7 @@ pub async fn create(
         .await;
     });
 
-    let mut node = Node {
-        id: -1,
-        name: body.node_name,
-        server_id: server.id,
-        node_type: body.node_type,
-    };
-
-    Node::insert(&mut node).await?;
-
+    // 4. Return the id of node.
     Ok(Json(NodeCreateRes { id: node.id }))
 }
 
@@ -70,14 +79,15 @@ pub async fn health(
     user: CurrentUser,
     Path(node_id): Path<i64>,
 ) -> Result<Json<NodeHealthRes>, AppError> {
-    let mut node = Node::query_by_id(&node_id).await?.ok_or(AppError::UnknownError("Node Not Found".to_string()))?;
+    let mut node = Node::query_by_id(&node_id)
+        .await?
+        .ok_or(AppError::UnknownError("Node Not Found".to_string()))?;
 
     if node.node_type.eq("hysteria2") {
-        
     } else {
         return Err(AppError::UnknownError("Unsupprted Node Type".to_string()));
     }
-    
+
     Ok(Json(NodeHealthRes {
         id: todo!(),
         is_health: todo!(),

@@ -36,16 +36,4 @@ impl Entity for UserPlan {
         user_plan.id = insert_result.last_insert_rowid();
         Ok(())
     }
-
-    async fn list_all() -> Result<Vec<Self>, sqlx::Error> {
-        let user_plans = sqlx::query_as::<_, UserPlan>(
-            r#"
-                SELECT * FROM user_plan ORDER BY id DESC;
-            "#,
-        )
-        .fetch_all(get_pool().await)
-        .await?;
-
-        Ok(user_plans)
-    }
 }

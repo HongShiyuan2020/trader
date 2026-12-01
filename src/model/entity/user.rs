@@ -35,14 +35,5 @@ impl Entity for User {
         user.id = insert_result.last_insert_rowid();
         Ok(())
     }
-
-    async fn list_all() -> Result<Vec<User>, sqlx::Error> {
-        let users = sqlx::query_as::<_, User>(r#"
-                SELECT * FROM user ORDER BY id DESC;
-            "#).fetch_all(get_pool().await)
-            .await?;
-
-        Ok(users)
-    }
 }
 
