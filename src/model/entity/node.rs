@@ -43,6 +43,21 @@ pub struct Node {
     pub status: NodeStatus,
 }
 
+impl Node {
+    pub async fn update_status(id: &i64, status: &NodeStatus) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            r#"
+            UPDATE node SET status=? WHERE id=?;
+            "#,
+        )
+        .bind(&status)
+        .bind(&id)
+        .execute(get_pool().await)
+        .await?;
+        Ok(())
+    }
+}
+
 impl Entity for Node {
     fn table_name() -> &'static str {
         "node"

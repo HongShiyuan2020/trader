@@ -1,3 +1,5 @@
+
+
 use crate::{database::db::get_pool, model::entity::entity::Entity};
 
 #[derive(Debug, sqlx::FromRow)]
@@ -9,7 +11,9 @@ pub struct Server {
     pub ssh_port: u16,
     pub ssh_user: String,
     pub ssh_password: String,
+    pub pub_key: Option<String>,
 }
+
 
 impl Server {
     pub async fn page(
@@ -55,7 +59,8 @@ impl Entity for Server {
                 domain TEXT,
                 ssh_port INTEGER NOT NULL,
                 ssh_user TEXT NOT NULL,
-                ssh_password TEXT NOT NULL
+                ssh_password TEXT NOT NULL,
+                pub_key TEXT DEFAULT NULL
             );
             "#,
         )
@@ -66,7 +71,7 @@ impl Entity for Server {
 
     async fn insert(server: &mut Self) -> Result<(), sqlx::Error> {
         let insert_result = sqlx::query(
-            "INSERT INTO server (name, ip, domain, ssh_port, ssh_user, ssh_password) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO server (name, ip, domain, ssh_port, ssh_user, ssh_password, pub_key) VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(&server.name)
         .bind(&server.ip)
@@ -74,6 +79,7 @@ impl Entity for Server {
         .bind(server.ssh_port)
         .bind(&server.ssh_user)
         .bind(&server.ssh_password)
+        .bind(&server.pub_key)
         .execute(get_pool().await)
         .await?;
         server.id = insert_result.last_insert_rowid();

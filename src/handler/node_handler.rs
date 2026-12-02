@@ -5,20 +5,14 @@ use axum::{
 use tracing::debug;
 
 use crate::{
-    error::app_error::AppError,
-    model::{
+    error::app_error::AppError, model::{
         dto::{
             node::{NodeCreateQuery, NodeCreateRes, NodeHealthRes, NodePageQuery},
             page::Page,
-        },
-        entity::{
-            entity::Entity,
-            node::{Node, NodeStatus},
-            server::Server,
-        },
-        extension::current_user::CurrentUser,
-    },
-    util::net::ssh::exec_once,
+        }, entity::{
+            entity::Entity, node::{Node, NodeStatus}, server::Server, ssh_key::SSHKey,
+        }, extension::current_user::CurrentUser,
+    }, util::net::ssh::{exec_once, exec_once_with_key},
 };
 
 /**
@@ -48,15 +42,21 @@ pub async fn create(
     };
     Node::insert(&mut node).await?;
 
+    let key = SSHKey::query_by_id(&1).await?.ok_or(AppError::UnknownError("".to_string()))?;
+
     // 3. Run deploied script by ssh. (async)
-    tokio::spawn(async move {
-        exec_once(
+    tokio::spawn(async move {   
+        if let Ok(()) = exec_once_with_key(
             (server.ip, server.ssh_port),
-            server.ssh_user,
-            server.ssh_password,
+            server.ssh_user.as_str(),
+            key.get_pri_key(), 
             "ls -al",
         )
-        .await;
+        .await {
+            Node::update_status(&node.id, &NodeStatus::Created).await.unwrap(); 
+        } else {
+            Node::update_status(&node.id, &NodeStatus::FailedCreated).await.unwrap();
+        }
     });
 
     // 4. Return the id of node.

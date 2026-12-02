@@ -9,3 +9,6 @@ pub mod node;
 pub mod usage;
 pub mod user_plan;
 pub mod plan_node;
+
+pub mod ssh_key;
+pub mod script;

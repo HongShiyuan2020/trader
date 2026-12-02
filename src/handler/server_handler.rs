@@ -3,6 +3,7 @@ use axum::{
     extract::{Path, Query},
     http::StatusCode,
 };
+use sqlx::encode::IsNull::No;
 
 use crate::{
     error::app_error::AppError,
@@ -34,6 +35,7 @@ pub async fn create(
         ssh_port: 22,
         ssh_user: payload.ssh_user,
         ssh_password: payload.ssh_password,
+        pub_key: None,
     };
     Server::insert(&mut record).await?;
 

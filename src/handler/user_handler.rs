@@ -4,6 +4,7 @@ use axum::{
     Json,
     extract::{Query, State},
 };
+use chrono::{TimeDelta, Utc};
 
 use crate::{
     error::app_error::AppError,
@@ -73,7 +74,13 @@ pub async fn login(
         return Err(AppError::LoginError("Password or user name Err!".into()));
     }
 
-    let cur_user = CurrentUser { user_id: record.id };
+    let now = Utc::now();
+
+    let cur_user = CurrentUser { 
+        user_id: record.id ,
+        signed_at: now.timestamp(),
+        expeired_at: (now + TimeDelta::days(7)).timestamp(),
+    };
 
     Ok(Json(UserLoginRes {
         token: jwt.encode(&cur_user).await?,
