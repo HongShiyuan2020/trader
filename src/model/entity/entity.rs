@@ -3,7 +3,7 @@ use std::fmt::Debug;
 use sqlx::{AssertSqlSafe, FromRow};
 use tracing::debug;
 
-use crate::database::db::{DBRow, get_pool};
+use crate::{database::db::{DBRow, get_pool}, model::entity};
 
 pub trait Entity: Sized {
     fn table_name() -> &'static str;
@@ -12,6 +12,9 @@ pub trait Entity: Sized {
     }
 
     async fn init_table() -> Result<(), sqlx::Error>;
+    async  fn update(entity: &Self) -> Result<(), sqlx::Error> {
+        todo!()
+    }
     async fn insert(entity: &mut Self) -> Result<(), sqlx::Error>;
     async fn list_all() -> Result<Vec<Self>, sqlx::Error>
     where

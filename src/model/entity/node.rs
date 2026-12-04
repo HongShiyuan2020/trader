@@ -40,6 +40,7 @@ pub struct Node {
     pub name: String,
     pub server_id: i64,
     pub node_type: String,
+    pub script_id: i64,
     pub status: NodeStatus,
 }
 
@@ -71,6 +72,7 @@ impl Entity for Node {
                 name TEXT NOT NULL,
                 server_id INTEGER NOT NULL,
                 node_type TEXT NOT NULL,
+                script_id INTEGER NOT NULL,
                 status INTEGER NOT NULL
             );
             "#,
@@ -82,11 +84,12 @@ impl Entity for Node {
 
     async fn insert(node: &mut Self) -> Result<(), sqlx::Error> {
         let insert_result = sqlx::query(
-            "INSERT INTO node (name, server_id, node_type, status) VALUES (?, ?, ?, ?)",
+            "INSERT INTO node (name, server_id, node_type, script_id, status) VALUES (?, ?, ?, ?, ?)",
         )
         .bind(&node.name)
         .bind(&node.server_id)
         .bind(&node.node_type)
+        .bind(&node.script_id)
         .bind(&node.status)
         .execute(get_pool().await)
         .await?;

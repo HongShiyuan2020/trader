@@ -35,3 +35,17 @@ pub struct ScriptPageRes {
     pub name: String,
     pub script: String,
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ScriptUpdateQuery {
+    pub id: i64,
+    #[serde(alias = "type")]
+    pub typ: ScriptType,
+    pub name: String,
+    pub script: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ScriptUpdateRes {
+    pub id: i64,
+}

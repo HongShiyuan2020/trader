@@ -5,7 +5,10 @@ use crate::{
     model::{
         dto::{
             page::Page,
-            script::{ScriptCreateQuery, ScriptCreateRes, ScriptPageQuery, ScriptPageRes},
+            script::{
+                ScriptCreateQuery, ScriptCreateRes, ScriptPageQuery, ScriptPageRes,
+                ScriptUpdateQuery, ScriptUpdateRes,
+            },
         },
         entity::{entity::Entity, script::Script},
         extension::current_user::CurrentUser,
@@ -54,4 +57,23 @@ pub async fn page(
         page: params.page,
         page_size: params.size,
     }))
+}
+
+pub async fn update(
+    user: CurrentUser,
+    Json(body): Json<ScriptUpdateQuery>,
+) -> Result<Json<ScriptUpdateRes>, AppError> {
+    if user.user_id != 1 {
+        return Err(AppError::UnauthorizationError("No Authority!".to_string()));
+    }
+
+    let record = Script {
+        id: body.id,
+        typ: body.typ,
+        name: body.name,
+        script: body.script,
+    };
+    Script::update(&record).await?;
+
+    Ok(Json(ScriptUpdateRes { id: body.id }))
 }

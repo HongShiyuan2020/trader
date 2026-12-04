@@ -1,5 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
+use hmac::digest::const_oid;
 use russh::{
     ChannelMsg::{self},
     Disconnect, Error, client,
@@ -117,6 +118,43 @@ impl SSHSession {
             .await?;
         Ok(())
     }
+
+    pub async fn run_script(
+        &mut self,
+        script: &str,
+    ) -> Result<(String, String, Option<u32>), russh::Error> {
+        let mut channel = self.session.channel_open_session().await?;
+
+        channel.exec(true, "bash -se").await?;
+        channel.data(script.as_bytes()).await?;
+        channel.eof().await?;
+
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let mut exit_code = None;
+
+        while let Some(msg) = channel.wait().await {
+            match msg {
+                ChannelMsg::Data { data } => {
+                    stdout.extend_from_slice(&data);
+                }
+                ChannelMsg::ExtendedData { data, ext: 1 } => {
+                    stderr.extend_from_slice(&data);
+                }
+                ChannelMsg::ExitStatus { exit_status } => {
+                    exit_code = Some(exit_status);
+                }
+                ChannelMsg::Close {} => break,
+                _ => {}
+            }
+        }
+
+        Ok((
+            String::from_utf8_lossy(&stdout).into_owned(),
+            String::from_utf8_lossy(&stderr).into_owned(),
+            exit_code,
+        ))
+    }
 }
 
 pub async fn exec_once<A: ToSocketAddrs>(
@@ -147,6 +185,17 @@ pub async fn exec_once_with_key<A: ToSocketAddrs>(
     let code = session.call(command).await?;
     debug!("{code}");
     Ok(())
+}
+
+pub async fn run_script_with_key<A: ToSocketAddrs>(
+    addr: A,
+    user: &str,
+    pri_key: &str,
+    script: &str,
+) -> Result<(String, String, Option<u32>), AppError> {
+    let mut session = SSHSession::connect_with_key(addr, user, pri_key).await?;
+    let res = session.run_script(script).await?;
+    Ok(res)
 }
 
 pub async fn generate_ssh_key(comment: &str) -> Result<(String, String), russh::Error> {

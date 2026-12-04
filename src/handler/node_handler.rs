@@ -5,14 +5,22 @@ use axum::{
 use tracing::debug;
 
 use crate::{
-    error::app_error::AppError, model::{
+    error::app_error::AppError,
+    model::{
         dto::{
             node::{NodeCreateQuery, NodeCreateRes, NodeHealthRes, NodePageQuery},
             page::Page,
-        }, entity::{
-            entity::Entity, node::{Node, NodeStatus}, server::Server, ssh_key::SSHKey,
-        }, extension::current_user::CurrentUser,
-    }, util::net::ssh::{exec_once, exec_once_with_key},
+        },
+        entity::{
+            entity::Entity,
+            node::{Node, NodeStatus},
+            script::Script,
+            server::Server,
+            ssh_key::SSHKey,
+        },
+        extension::current_user::CurrentUser,
+    },
+    util::net::ssh::{run_script_with_key},
 };
 
 /**
@@ -39,24 +47,51 @@ pub async fn create(
         server_id: body.server_id,
         node_type: body.node_type,
         status: NodeStatus::Inited,
+        script_id: body.script_id,
     };
+
+    let key: SSHKey;
+    if let Some(key_id) = body.key_id {
+        key = SSHKey::query_by_id(&key_id)
+            .await?
+            .ok_or(AppError::UnknownError("No Such SSH key!".to_string()))?;
+    } else {
+        return Err(AppError::UnknownError("No key!".to_string()));
+    }
+
+    let script = Script::query_by_id(&body.script_id)
+        .await?
+        .ok_or(AppError::UnknownError(
+            "No Such Node Init Script!".to_string(),
+        ))?;
+
     Node::insert(&mut node).await?;
 
-    let key = SSHKey::query_by_id(&1).await?.ok_or(AppError::UnknownError("".to_string()))?;
-
     // 3. Run deploied script by ssh. (async)
-    tokio::spawn(async move {   
-        if let Ok(()) = exec_once_with_key(
+    tokio::spawn(async move {
+        let mut record_status = NodeStatus::Created;
+        if let Ok((out, err, code)) = run_script_with_key(
             (server.ip, server.ssh_port),
             server.ssh_user.as_str(),
-            key.get_pri_key(), 
-            "ls -al",
+            key.get_pri_key(),
+            script.script.as_str(),
         )
-        .await {
-            Node::update_status(&node.id, &NodeStatus::Created).await.unwrap(); 
+        .await
+        {
+            debug!(out);
+            debug!(err);
+            debug!(code);
+
+            if let Some(exit_code) = code {
+                if exit_code != 0 {
+                    record_status = NodeStatus::FailedCreated;
+                }
+            }
         } else {
-            Node::update_status(&node.id, &NodeStatus::FailedCreated).await.unwrap();
+            record_status = NodeStatus::FailedCreated;
         }
+
+        Node::update_status(&node.id, &record_status).await.unwrap();
     });
 
     // 4. Return the id of node.

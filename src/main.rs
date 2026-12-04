@@ -10,9 +10,19 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tracing::info;
 
 use crate::{
-    error::global::handle_panic, handler::{node_handler, plan_handler, script_handler, server_handler, ssh_key_handler, user_handler, ws::ws::ws_handler}, log::log::init_logger, model::{entity::{
-        entity::Entity, node::Node, plan::Plan, plan_node::PlanNode, script::Script, server::Server, ssh_key::SSHKey, usage::Usage, user::User, user_plan::UserPlan,
-    }, state::app_state::get_app_state},
+    error::global::handle_panic,
+    handler::{
+        node_handler, plan_handler, script_handler, server_handler, ssh_key_handler, user_handler,
+        ws::ws::ws_handler,
+    },
+    log::log::init_logger,
+    model::{
+        entity::{
+            entity::Entity, node::Node, plan::Plan, plan_node::PlanNode, script::Script,
+            server::Server, ssh_key::SSHKey, usage::Usage, user::User, user_plan::UserPlan,
+        },
+        state::app_state::get_app_state,
+    },
 };
 
 mod database;
@@ -68,6 +78,7 @@ async fn main() {
         .route("/api/ssh/key/page", get(ssh_key_handler::page))
         .route("/api/script/create", post(script_handler::create))
         .route("/api/script/page", get(script_handler::page))
+        .route("/api/script/update", post(script_handler::update))
         .route("/ws", get(ws_handler))
         .layer(CatchPanicLayer::custom(handle_panic))
         .with_state(get_app_state().await.unwrap());

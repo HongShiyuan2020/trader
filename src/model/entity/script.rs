@@ -20,7 +20,7 @@ impl From<ScriptType> for i32 {
 impl TryFrom<i32> for ScriptType {
     type Error = String;
 
-    fn try_from(value: i32) -> Result<Self, Self::Error> {
+ fn try_from(value: i32) -> Result<Self, Self::Error> {
         match value {
             0 => Ok(Self::SHELL),
             _ => Err(format!("Enum val not found: {value}").to_string()),
@@ -40,6 +40,28 @@ pub struct Script {
 impl Entity for Script {
     fn table_name() -> &'static str {
         "script"
+    }
+
+    async fn update(entity: &Self) -> Result<(), sqlx::Error> {
+        let sql = format!(
+            r#"UPDATE {} SET type=?, name=?, script=? WHERE "{}"=?;"#,
+            Self::table_name(),
+            Self::id_name()
+        );
+
+        let res = sqlx::query(AssertSqlSafe(sql))
+            .bind(&entity.typ)
+            .bind(&entity.name)
+            .bind(&entity.script)
+            .bind(&entity.id)
+            .execute(get_pool().await)
+            .await?;
+        
+        if res.rows_affected() == 0 {
+            return Err(sqlx::Error::RowNotFound);
+        }
+
+        Ok(())
     }
 
     async fn init_table() -> Result<(), sqlx::Error> {
@@ -73,5 +95,3 @@ impl Entity for Script {
         Ok(())
     }
 }
-
-

@@ -5,3 +5,4 @@ pub mod plan;
 pub mod user;
 pub mod ssh_key;
 pub mod script;
+pub mod ws;
