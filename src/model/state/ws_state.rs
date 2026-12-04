@@ -28,4 +28,8 @@ impl WSManager {
             None => false,
         }
     }
+
+    pub async fn count(&self) -> usize {
+        self.sessions.read().unwrap().len()
+    }
 }

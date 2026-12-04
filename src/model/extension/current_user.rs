@@ -14,7 +14,12 @@ use crate::{error::app_error::AppError, util::crypto::jwt::JWTClient};
 pub struct CurrentUser {
     pub user_id: i64,
     pub signed_at: i64,
+    pub session_id: String,
     pub expeired_at: i64,
+}
+
+fn default_session_id() -> Option<String> {
+    None
 }
 
 impl<S> FromRequestParts<S> for CurrentUser
@@ -48,3 +53,4 @@ where
         Ok(cur_user)
     }
 }
+

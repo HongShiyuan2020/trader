@@ -1,6 +1,6 @@
 use axum::{
     Json,
-    extract::{Path, Query},
+    extract::{Path, Query, State},
 };
 use tracing::debug;
 
@@ -10,6 +10,7 @@ use crate::{
         dto::{
             node::{NodeCreateQuery, NodeCreateRes, NodeHealthRes, NodePageQuery},
             page::Page,
+            ws,
         },
         entity::{
             entity::Entity,
@@ -19,8 +20,9 @@ use crate::{
             ssh_key::SSHKey,
         },
         extension::current_user::CurrentUser,
+        state::ws_state::WSManager,
     },
-    util::net::ssh::{run_script_with_key},
+    util::net::ssh::run_script_with_key,
 };
 
 /**
@@ -31,6 +33,7 @@ use crate::{
  */
 pub async fn create(
     user: CurrentUser,
+    State(ws_manager): State<WSManager>,
     Json(body): Json<NodeCreateQuery>,
 ) -> Result<Json<NodeCreateRes>, AppError> {
     // 1. Get the server info for deploing.
@@ -91,6 +94,17 @@ pub async fn create(
             record_status = NodeStatus::FailedCreated;
         }
 
+        ws_manager
+            .send(
+                &user.session_id,
+                ws::WSMessage {
+                    sessioin_id: user.session_id.clone(),
+                    block: ws::WSBlock::NodeCreateStatus {
+                        status: record_status,
+                    },
+                },
+            )
+            .await;
         Node::update_status(&node.id, &record_status).await.unwrap();
     });
 

@@ -10,12 +10,18 @@ pub trait Entity: Sized {
     fn id_name() -> &'static str {
         "id"
     }
+    fn batch_size() -> usize {
+        1000
+    }
 
     async fn init_table() -> Result<(), sqlx::Error>;
     async  fn update(entity: &Self) -> Result<(), sqlx::Error> {
         todo!()
     }
     async fn insert(entity: &mut Self) -> Result<(), sqlx::Error>;
+    async fn insert_list(entities: &[Self]) -> Result<(), sqlx::Error> {
+        todo!()
+    }
     async fn list_all() -> Result<Vec<Self>, sqlx::Error>
     where
         Self: for<'r> FromRow<'r, DBRow> + Send + Unpin,

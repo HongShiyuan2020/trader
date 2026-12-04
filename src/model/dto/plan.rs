@@ -1,9 +1,18 @@
 use serde::{Deserialize, Serialize};
 
+use crate::model::entity::plan::Plan;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct NodeUsage {
+    pub id: i64,
+    pub usage: Option<i64>,
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PlanCreateQuery {
     pub name: String,
     pub total: i64,
+    pub nodes: Vec<NodeUsage>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -18,7 +27,9 @@ pub struct PlanPageQuery {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct PlanPageRes {
+pub struct PlanPageElm {
+    pub plan_info: Plan,
+    pub nodes: Vec<NodeUsage>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

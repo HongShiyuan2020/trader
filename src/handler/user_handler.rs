@@ -19,7 +19,7 @@ use crate::{
         entity::{entity::Entity, user::User},
         extension::current_user::CurrentUser,
     },
-    util::crypto::jwt::JWTClient,
+    util::crypto::{jwt::JWTClient, rand::rand_str_with_time},
 };
 
 /**
@@ -76,9 +76,10 @@ pub async fn login(
 
     let now = Utc::now();
 
-    let cur_user = CurrentUser { 
-        user_id: record.id ,
+    let cur_user = CurrentUser {
+        user_id: record.id,
         signed_at: now.timestamp(),
+        session_id: rand_str_with_time(8).await,
         expeired_at: (now + TimeDelta::days(7)).timestamp(),
     };
 
