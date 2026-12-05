@@ -1,10 +1,23 @@
-use crate::{database::db::get_pool, model::entity::entity::Entity};
+use crate::{
+    database::db::get_pool,
+    model::entity::{entity::Entity, user::User},
+};
 
 #[derive(Debug, sqlx::FromRow)]
 pub struct UserPlan {
     pub id: i64,
     pub user_id: i64,
     pub plan_id: i64,
+}
+
+impl UserPlan {
+    pub async fn select_by_up(uid: &i64, pid: &i64) -> Result<Option<UserPlan>, sqlx::Error> {
+        Ok(sqlx::query_as::<_, UserPlan>(
+            r#"SELECT * FROM user_plan WHERE user_id=? AND plan_id=?;"#,
+        )
+        .fetch_optional(get_pool().await)
+        .await?)
+    }
 }
 
 impl Entity for UserPlan {

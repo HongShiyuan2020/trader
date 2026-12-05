@@ -1,6 +1,6 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de};
 
-use crate::model::entity::plan::Plan;
+use crate::model::entity::{node::NodeStatus, plan::Plan};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct NodeUsage {
@@ -27,19 +27,45 @@ pub struct PlanPageQuery {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct PlanPageByUserQuery {
+    pub uid: i64,
+    pub page: i64,
+    pub size: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct NodePageByPlanQuery {
+    pub pid: i64,
+    pub page: i64,
+    pub size: i64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PlanPageNode {
+    pub id: Option<i64>,
+    pub usage: Option<i64>,
+    pub name: Option<String>,
+    #[serde(alias="type")]
+    pub typ: Option<String>,
+    pub status: Option<NodeStatus>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct PlanPageElm {
     pub plan_info: Plan,
-    pub nodes: Vec<NodeUsage>,
+    pub nodes: Vec<PlanPageNode>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PlanSubQuery {
-    pub uid: Option<String>,
-    pub pid: String,
+    pub uid: Option<i64>,
+    pub pid: i64,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct PlanSubRes {}
+pub struct PlanSubRes {
+    pub success: bool,
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ClientConfigGet {}
