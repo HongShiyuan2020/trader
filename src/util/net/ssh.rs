@@ -58,7 +58,7 @@ impl SSHSession {
         pri_key: &str,
     ) -> Result<Self, russh::Error> {
         let ccf = client::Config {
-            inactivity_timeout: Some(Duration::from_secs(5)),
+            inactivity_timeout: Some(Duration::from_secs(60*60)),
             ..<_>::default()
         };
 
@@ -184,6 +184,7 @@ pub async fn exec_once_with_key<A: ToSocketAddrs>(
     debug!("Here finished session ceate.");
     let code = session.call(command).await?;
     debug!("{code}");
+    session.close().await?;
     Ok(())
 }
 
@@ -195,6 +196,7 @@ pub async fn run_script_with_key<A: ToSocketAddrs>(
 ) -> Result<(String, String, Option<u32>), AppError> {
     let mut session = SSHSession::connect_with_key(addr, user, pri_key).await?;
     let res = session.run_script(script).await?;
+    session.close().await?;
     Ok(res)
 }
 
