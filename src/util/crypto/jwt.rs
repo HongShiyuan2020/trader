@@ -1,8 +1,17 @@
+use std::{
+    sync::{Arc, RwLock},
+    time::Duration,
+};
+
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::Sha256;
 use thiserror::Error;
+use tokio::time::{self, MissedTickBehavior};
+use tracing::debug;
+
+use crate::util::crypto::rand::rand_str;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct JWTHeader {
@@ -10,25 +19,9 @@ pub struct JWTHeader {
     typ: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct JWTData<T: Serialize> {
-    pub header: JWTHeader,
-    pub payload: T,
-    pub sign: String,
-}
-
-impl<T: Serialize> JWTData<T> {
-    pub fn to_string(&self) -> String {
-        todo!()
-    }
-
-    pub fn try_from_string(s: String) -> Self {
-        todo!()
-    }
-}
-
+#[derive(Debug, Clone)]
 pub struct JWTClient {
-    secert: Vec<u8>,
+    secert: Arc<RwLock<Vec<u8>>>,
 }
 
 #[derive(Debug, Error)]
@@ -39,9 +32,31 @@ pub enum JWTError {
 
 impl JWTClient {
     pub fn new(secert: Vec<u8>) -> Self {
-        JWTClient {
-            secert: secert
-        }
+        let client = JWTClient {
+            secert: Arc::new(RwLock::new(secert)),
+        };
+
+        let mut client_clone = client.clone();
+
+        tokio::spawn(async move {
+            // let mut interval = time::interval(Duration::from_secs(3600*));
+            // interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
+            // interval.tick().await;
+            //
+            // loop {
+            //     interval.tick().await;
+            //     client_clone
+            //         .update_secert(rand_str(64).await.into_bytes())
+            //         .await;
+            //     debug!("Updated secert!");
+            // }
+        });
+
+        client
+    }
+
+    pub async fn update_secert(&mut self, secert: Vec<u8>) {
+        *self.secert.write().unwrap() = secert;
     }
 
     pub async fn encode<T: Serialize>(&self, payload: &T) -> Result<String, JWTError> {
@@ -55,7 +70,8 @@ impl JWTClient {
         let payload_b64 =
             URL_SAFE_NO_PAD.encode(serde_json::to_vec(payload).map_err(|_| JWTError::Unknown)?);
 
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.secert).map_err(|_| JWTError::Unknown)?;
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.secert.read().unwrap().as_slice())
+            .map_err(|_| JWTError::Unknown)?;
         mac.update(format!("{header_b64}.{payload_b64}").as_bytes());
 
         let sign = mac.finalize().into_bytes();
@@ -75,7 +91,8 @@ impl JWTClient {
             return Err(JWTError::Unknown);
         };
 
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.secert).map_err(|_| JWTError::Unknown)?;
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.secert.read().unwrap().as_slice())
+            .map_err(|_| JWTError::Unknown)?;
         mac.update(format!("{header_b64}.{payload_64}").as_bytes());
         mac.verify_slice(
             &URL_SAFE_NO_PAD

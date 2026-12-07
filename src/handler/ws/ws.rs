@@ -1,4 +1,4 @@
-use std::sync::Arc;
+
 
 use axum::{
     extract::{
@@ -24,7 +24,7 @@ pub async fn ws_handler(
     ws: WebSocketUpgrade,
     Query(auth): Query<WSAuth>,
     State(ws_manager): State<WSManager>,
-    State(jwt_client): State<Arc<JWTClient>>,
+    State(jwt_client): State<JWTClient>,
 ) -> impl IntoResponse {
     let user: CurrentUser = jwt_client.decode(auth.token).await.unwrap();
     ws.on_upgrade(move |socket| handle_socket(user, socket, ws_manager))
@@ -43,7 +43,7 @@ async fn handle_socket(user: CurrentUser, mut socket: WebSocket, mut ws_manager:
                 if let Some(Ok(msg)) = res {
                     match msg {
                         Message::Text(text) => {
-
+                            
                         }
                         Message::Binary(bin) => {}
                         Message::Close(_) => {

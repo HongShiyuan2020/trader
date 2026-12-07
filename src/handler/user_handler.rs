@@ -64,7 +64,7 @@ pub async fn page(
  * Return the Jwt token.
  */
 pub async fn login(
-    State(jwt): State<Arc<JWTClient>>,
+    State(jwt): State<JWTClient>,
     Json(body): Json<UserLoginQuery>,
 ) -> Result<Json<UserLoginRes>, AppError> {
     let record = User::select_by_name(&body.user)

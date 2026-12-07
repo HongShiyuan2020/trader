@@ -3,7 +3,7 @@ use rand::RngExt;
 
 const CHARSET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ\
                              abcdefghijklmnopqrstuvwxyz\
-                             0123456789";
+                             0123456789_";
 
 
 pub async fn rand_str(len: u32) -> String {

@@ -24,8 +24,8 @@ fn default_session_id() -> Option<String> {
 
 impl<S> FromRequestParts<S> for CurrentUser
 where
-    Arc<JWTClient>: FromRef<S>,
     S: Send + Sync,
+    JWTClient: FromRef<S>,
 {
     type Rejection = AppError;
 
@@ -41,8 +41,7 @@ where
             .ok_or(AppError::UnauthenticationError("Please login!".to_string()))?;
 
         let _path = parts.uri.path();
-        let jwt_client = Arc::<JWTClient>::from_ref(state);
-
+        let jwt_client = JWTClient::from_ref(state);
         let cur_user: CurrentUser = jwt_client.decode(token.to_string()).await?;
         if cur_user.expeired_at < Utc::now().timestamp() {
             return Err(AppError::UnauthorizationError("Token Expeired!".to_string()));
