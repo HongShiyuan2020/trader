@@ -6,7 +6,7 @@ use crate::model::entity::node::NodeStatus;
 #[serde(tag = "type", content = "data")]
 pub enum WSBlock {
     Connected { id: String, status: u16 },
-    NodeCreateStatus { status: NodeStatus },
+    NodeCreateStatus { status: NodeStatus, err: String },
     Exit { msg: String },
 }
 

@@ -22,7 +22,7 @@ use crate::{
         extension::current_user::CurrentUser,
         state::ws_state::WSManager,
     },
-    util::net::ssh::run_script_with_key,
+    util::{crypto::rand::rand_str, net::ssh::run_script_with_key},
 };
 
 /**
@@ -73,11 +73,19 @@ pub async fn create(
     // 3. Run deploied script by ssh. (async)
     tokio::spawn(async move {
         let mut record_status = NodeStatus::Created;
+        let mut err_info = String::new();
+        let mut envs: Vec<(&str, &str)> = Vec::new();
+        let pass = rand_str(32).await;
+        envs.push(("DOMAIN", "oregon-001.us.gcp.drrr-sy.top"));
+        envs.push(("MAIL", "abc@abc.com"));
+        envs.push(("PASSWORD", pass.as_str()));
+
         if let Ok((out, err, code)) = run_script_with_key(
             (server.ip, server.ssh_port),
             server.ssh_user.as_str(),
             key.get_pri_key(),
             script.script.as_str(),
+            Some(envs),
         )
         .await
         {
@@ -88,7 +96,9 @@ pub async fn create(
             if let Some(exit_code) = code {
                 if exit_code != 0 {
                     record_status = NodeStatus::FailedCreated;
+                    err_info.push_str(err.as_str());
                 }
+            } else {
             }
         } else {
             record_status = NodeStatus::FailedCreated;
@@ -101,6 +111,7 @@ pub async fn create(
                     sessioin_id: user.session_id.clone(),
                     block: ws::WSBlock::NodeCreateStatus {
                         status: record_status,
+                        err: err_info,
                     },
                 },
             )

@@ -10,6 +10,20 @@ use russh::{
     },
 };
 
+pub fn shell_escape(s: &str) -> String {
+    let mut escaped = String::with_capacity(s.len() + 2);
+    escaped.push('\'');
+    for ch in s.chars() {
+        if ch == '\'' {
+            escaped.push_str("'\\''");
+        } else {
+            escaped.push(ch);
+        }
+    }
+    escaped.push('\'');
+    escaped
+}
+
 use tokio::{io::AsyncWriteExt, net::ToSocketAddrs};
 use tracing::debug;
 
@@ -122,11 +136,21 @@ impl SSHSession {
     pub async fn run_script(
         &mut self,
         script: &str,
+        envs: Option<Vec<(&str, &str)>>
     ) -> Result<(String, String, Option<u32>), russh::Error> {
         let mut channel = self.session.channel_open_session().await?;
-
+        
+        let mut payload = String::new();
+        if let Some(e) = envs {
+            e.iter().for_each(|v| {
+                payload.push_str(format!("export {}={}\n", v.0, shell_escape(v.1)).as_str());
+            });
+        }
+        
+        payload.push_str(script);
+        
         channel.exec(true, "bash -se").await?;
-        channel.data(script.as_bytes()).await?;
+        channel.data(payload.as_bytes()).await?;
         channel.eof().await?;
 
         let mut stdout = Vec::new();
@@ -193,9 +217,10 @@ pub async fn run_script_with_key<A: ToSocketAddrs>(
     user: &str,
     pri_key: &str,
     script: &str,
+    envs: Option<Vec<(&str, &str)>>
 ) -> Result<(String, String, Option<u32>), AppError> {
     let mut session = SSHSession::connect_with_key(addr, user, pri_key).await?;
-    let res = session.run_script(script).await?;
+    let res = session.run_script(script, envs).await?;
     session.close().await?;
     Ok(res)
 }
