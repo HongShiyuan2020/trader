@@ -15,6 +15,8 @@ impl UserPlan {
         Ok(sqlx::query_as::<_, UserPlan>(
             r#"SELECT * FROM user_plan WHERE user_id=? AND plan_id=?;"#,
         )
+        .bind(uid)
+        .bind(pid)
         .fetch_optional(get_pool().await)
         .await?)
     }

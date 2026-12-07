@@ -123,6 +123,10 @@ pub async fn create(
     Ok(Json(NodeCreateRes { id: node.id }))
 }
 
+pub async fn recreate() -> Result<(), AppError> {
+    todo!()
+}
+
 pub async fn page(
     user: CurrentUser,
     Query(params): Query<NodePageQuery>,

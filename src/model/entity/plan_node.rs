@@ -36,7 +36,7 @@ impl Entity for PlanNode {
 
     async fn insert(plan_node: &mut Self) -> Result<(), sqlx::Error> {
         let insert_result =
-            sqlx::query("INSERT INTO plan_node (plan_id, node_id, usage) VALUES (?, ?)")
+            sqlx::query("INSERT INTO plan_node (plan_id, node_id, usage) VALUES (?, ?, ?)")
                 .bind(&plan_node.plan_id)
                 .bind(&plan_node.node_id)
                 .bind(&plan_node.usage)
