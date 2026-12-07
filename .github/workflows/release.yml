@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs: 
       tag:
-        description: "Need to create Tag Version (v0.1.0)"
+        description: "Need to create Tag with Version (eg: v0.1.0)"
         required: true
         type: string
 env: 
