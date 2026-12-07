@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs: 
+      tag:
+        description: "Need to create Tag Version (v0.1.0)"
+        required: true
+        type: string
+env: 
+  BIN_NAME: trader
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+      - name: Install Cargo-Deb
+        uses: taiki-e/install-action@cargo-deb
+      - name: Build Linux Binary
+        run:  cargo build --release
+      - name: Build .deb Package
+        run:  cargo deb --no-build
+      - name: Package Linux Binary
+        run:  |
+          mkdir -p artifacts
+          cp target/release/${{ env.BIN_NAME }} artifacts/${{ env.BIN_NAME }}-linux-x86_64
+          cp target/debian/*.deb artifacts/
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with: 
+          name: linux-artifacts
+          path: artifacts/*
+  release:
+    needs: [build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create Tag and Release
+        uses: softprops/action-gh-release@v2
+        with: 
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: dist/*
+
+
+
